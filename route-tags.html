@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>拼车线路标签</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: "Geist", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; background: #F5F5F5; color: #333; font-size: 14px; }
+
+  /* ===== Top Nav ===== */
+  .top-nav { display: flex; align-items: center; height: 40px; background: #FFF; border-bottom: 1px solid #E8E8E8; }
+  .nav-tabs { display: flex; align-items: center; flex: 1; height: 100%; }
+  .nav-tab { display: flex; align-items: center; height: 100%; padding: 0 16px; color: #333; cursor: pointer; gap: 8px; }
+  .nav-tab.active { color: #00B365; font-weight: 500; border-bottom: 2px solid #00B365; }
+  .nav-tab .close { color: #999; cursor: pointer; }
+  .more-btn { display: flex; align-items: center; gap: 4px; padding: 6px 12px; background: #00B365; color: #FFF; border-radius: 4px; font-size: 13px; cursor: pointer; margin-right: 16px; }
+
+  /* ===== Content ===== */
+  .content { background: #FFF; padding: 20px 24px; min-height: calc(100vh - 40px); }
+  .log-btn { display: inline-flex; padding: 6px 16px; background: #00B365; color: #FFF; border-radius: 4px; font-size: 13px; cursor: pointer; }
+  .sub-tabs { display: flex; gap: 24px; margin-top: 12px; }
+  .sub-tab { font-size: 14px; color: #333; cursor: pointer; }
+  .sub-tab.active { color: #00B365; font-weight: 500; }
+  .title-row { display: flex; align-items: center; justify-content: space-between; margin-top: 20px; }
+  .title-row h2 { font-size: 16px; font-weight: 600; }
+  .add-btn { display: flex; align-items: center; gap: 4px; padding: 6px 16px; background: #00B365; color: #FFF; border-radius: 4px; font-size: 13px; cursor: pointer; }
+
+  /* ===== Table ===== */
+  .table-wrap { margin-top: 16px; border: 1px solid #E8E8E8; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 0 16px; height: 48px; vertical-align: middle; }
+  th { background: #FAFAFA; color: #666; font-weight: 600; border-bottom: 1px solid #E8E8E8; }
+  td { border-bottom: 1px solid #E8E8E8; }
+  .tag-pill { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 2px; font-size: 12px; margin-right: 6px; }
+  .tag-green { border: 1px solid #00B365; color: #00B365; }
+  .sort-tags { display: flex; align-items: center; gap: 6px; }
+  .sort-item { display: flex; align-items: center; gap: 4px; }
+  .sort-num { font-size: 12px; color: #999; }
+  .sort-pill { display: inline-flex; padding: 2px 8px; background: #F0F0F0; border-radius: 2px; font-size: 12px; color: #333; }
+  .edit-link { color: #00B365; cursor: pointer; }
+  .edit-link:hover { text-decoration: underline; }
+
+  /* ===== Pagination ===== */
+  .pagination { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 16px; font-size: 13px; color: #666; }
+  .page-size { display: flex; align-items: center; gap: 4px; padding: 4px 10px; border: 1px solid #D9D9D9; border-radius: 4px; color: #333; }
+  .page-btn { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 4px; cursor: pointer; }
+  .page-btn.active { background: #00B365; color: #FFF; }
+  .page-btn.inactive { border: 1px solid #D9D9D9; color: #333; }
+  .go-input { width: 40px; height: 28px; display: flex; align-items: center; justify-content: center; border: 1px solid #D9D9D9; border-radius: 4px; color: #333; }
+
+  /* ===== Dialog Overlay ===== */
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.25); display: flex; align-items: center; justify-content: center; z-index: 100; }
+  .overlay.hidden { display: none; }
+  .dialog { width: 560px; background: #FFF; border-radius: 8px; box-shadow: 0 4px 24px rgba(0,0,0,0.15); }
+  .dialog-header { display: flex; align-items: center; justify-content: space-between; padding: 20px 24px; }
+  .dialog-title { font-size: 16px; font-weight: 700; color: #1A1A1A; }
+  .dialog-close { font-size: 20px; color: #999; cursor: pointer; line-height: 1; }
+  .dialog-close:hover { color: #333; }
+  .divider { height: 1px; background: #E8E8E8; }
+  .dialog-body { padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+
+  .field-row { display: flex; align-items: center; gap: 12px; }
+  .field-label { display: flex; align-items: center; gap: 2px; color: #333; }
+  .field-label .req { color: #FF4D4F; }
+  .field-input { width: 200px; height: 36px; padding: 0 12px; border-radius: 6px; border: 1px solid #E0E0E0; background: #F5F5F5; color: #999; display: flex; align-items: center; }
+  .field-select { width: 200px; height: 36px; padding: 0 10px; border-radius: 6px; border: 1px solid #D9D9D9; background: #FFF; color: #333; font-size: 14px; font-family: inherit; appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L5 5L9 1' stroke='%23999' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; cursor: pointer; }
+  .field-select:focus { outline: none; border-color: #00B365; }
+
+  .section-row { display: flex; align-items: center; justify-content: space-between; }
+  .section-left { display: flex; align-items: center; gap: 8px; }
+  .section-hint { font-size: 13px; }
+  .section-hint.warn { color: #FF8400; }
+  .section-hint.normal { color: #999; }
+  .manage-link { color: #00B365; cursor: pointer; }
+
+  /* ===== Inner Table ===== */
+  .inner-table { border: 1px solid #E8E8E8; }
+  .inner-table table { width: 100%; border-collapse: collapse; }
+  .inner-table th, .inner-table td { text-align: center; vertical-align: middle; padding: 0 16px; }
+  .inner-table th { background: #FAFAFA; font-size: 13px; color: #666; font-weight: 600; border-bottom: 1px solid #E8E8E8; height: 44px; }
+  .inner-table td { height: 48px; border-bottom: 1px solid #F0F0F0; }
+
+  .cb { width: 18px; height: 18px; border-radius: 3px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; user-select: none; transition: all .15s; }
+  .cb.on { background: #00B365; color: #FFF; font-size: 11px; font-weight: 600; }
+  .cb.off { border: 1px solid #D9D9D9; }
+  .cb.disabled { opacity: .45; cursor: not-allowed; }
+
+  .inner-tag { display: inline-flex; padding: 3px 10px; border-radius: 3px; font-size: 12px; }
+
+  .sort-cell { display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .drag-handle { font-size: 16px; color: #BBB; cursor: grab; }
+  .order-box { width: 32px; height: 26px; border: 1px solid #D9D9D9; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #333; }
+  .sort-dash { color: #CCC; }
+
+  .dialog-footer { display: flex; align-items: center; justify-content: flex-end; padding: 16px 24px; gap: 12px; }
+  .btn { padding: 8px 24px; border-radius: 6px; font-size: 14px; cursor: pointer; border: none; }
+  .btn-cancel { border: 1px solid #D9D9D9; color: #333; background: #FFF; }
+  .btn-cancel:hover { background: #FAFAFA; }
+  .btn-save { background: #00B365; color: #FFF; font-weight: 500; }
+  .btn-save:hover { background: #009e57; }
+
+  /* ===== Drag ===== */
+  .inner-table tr.dragging { opacity: .4; }
+  .inner-table tr.drag-over td { border-top: 2px solid #00B365; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- ===== Top Nav ===== -->
+<div class="top-nav">
+  <div class="nav-tabs">
+    <div class="nav-tab">首页</div>
+    <div class="nav-tab active">拼车线路标签 <span class="close">×</span></div>
+    <div class="nav-tab">班次计划</div>
+  </div>
+  <div class="more-btn">更多 ∨</div>
+</div>
+
+<!-- ===== Main Content ===== -->
+<div class="content">
+  <div class="log-btn">操作日志</div>
+  <div class="sub-tabs">
+    <div class="sub-tab active">线路标签</div>
+    <div class="sub-tab">标签库管理</div>
+  </div>
+  <div class="title-row">
+    <h2>已配标签线路列表</h2>
+    <div class="add-btn" onclick="openAddDialog()"><span style="font-weight:600">+</span> 新增</div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th style="width:25%">线路名称</th><th style="width:35%">已配标签</th><th style="width:22%">标签排序</th><th style="width:18%">操作</th></tr></thead>
+      <tbody id="mainTable"></tbody>
+    </table>
+  </div>
+  <div class="pagination">
+    <span>共 16 条</span>
+    <div class="page-size">10条/页 <span style="font-size:10px;color:#999">∨</span></div>
+    <span style="color:#ccc">&lt;</span>
+    <div class="page-btn active">1</div>
+    <div class="page-btn inactive">2</div>
+    <span>&gt;</span>
+    <span>前往</span>
+    <div class="go-input">1</div>
+    <span>页</span>
+  </div>
+</div>
+
+<!-- ===== Edit Dialog ===== -->
+<div class="overlay hidden" id="overlay">
+  <div class="dialog">
+    <div class="dialog-header">
+      <span class="dialog-title" id="dialogTitle">编辑线路标签配置</span>
+      <span class="dialog-close" onclick="closeDialog()">×</span>
+    </div>
+    <div class="divider"></div>
+    <div class="dialog-body">
+      <div class="field-row">
+        <div class="field-label">线路名称<span class="req">*</span></div>
+        <div class="field-input" id="routeNameDisplay"></div>
+        <select class="field-select" id="routeNameSelect">
+          <option value="">请选择线路</option>
+        </select>
+      </div>
+      <div class="section-row">
+        <div class="section-left">
+          <span>已配标签线路列表</span>
+          <span class="section-hint" id="selectedHint"></span>
+        </div>
+        <span class="manage-link">管理标签库</span>
+      </div>
+      <div class="inner-table">
+        <table>
+          <thead><tr><th style="width:90px">选择</th><th>标签名称</th><th style="width:130px">标签排序</th></tr></thead>
+          <tbody id="tagTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="dialog-footer">
+      <button class="btn btn-cancel" onclick="closeDialog()">取消</button>
+      <button class="btn btn-save" onclick="saveDialog()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const MAX_TAGS = 3;
+
+const allTags = [
+  { name: '加班车',  color: '#00B365' },
+  { name: '全程高速', color: '#00B365' },
+  { name: '1502',    color: '#888888' },
+  { name: '走国道',  color: '#00B365' },
+  { name: '旅游专线', color: '#E8457C' },
+];
+
+const allRouteNames = [
+  '陆良-石林','昆明-曲靖','靖安-昭通','石林-陆良','曲靖-昆明',
+  '南山区-宝安区','南山区-海珠区','昆明-大理','大理-丽江','深圳-广州',
+];
+
+const routes = [
+  { name: '陆良-石林',   selected: ['加班车'] },
+  { name: '昆明-曲靖',   selected: ['加班车','全程高速'] },
+  { name: '靖安-昭通',   selected: ['加班车'] },
+  { name: '石林-陆良',   selected: ['加班车'] },
+  { name: '曲靖-昆明',   selected: ['加班车'] },
+  { name: '南山区-宝安区', selected: ['加班车','全程高速'] },
+  { name: '南山区-海珠区', selected: ['走国道','全程高速'] },
+];
+
+let currentRouteIdx = -1;
+let editSelected = [];
+let dialogMode = 'edit'; // 'edit' or 'add'
+
+// ===== Render main table =====
+function renderMainTable() {
+  const tbody = document.getElementById('mainTable');
+  tbody.innerHTML = routes.map((r, i) => {
+    const tagPills = r.selected.map(t => `<span class="tag-pill tag-green">${t}</span>`).join('');
+    const sortTags = r.selected.map((t, j) => `<div class="sort-item"><span class="sort-num">${j+1}.</span><span class="sort-pill">${t}</span></div>`).join('');
+    return `<tr>
+      <td>${r.name}</td>
+      <td>${tagPills}</td>
+      <td><div class="sort-tags">${sortTags}</div></td>
+      <td><span class="edit-link" onclick="openDialog(${i})">编辑</span></td>
+    </tr>`;
+  }).join('');
+}
+
+// ===== Edit Dialog =====
+function openDialog(idx) {
+  dialogMode = 'edit';
+  currentRouteIdx = idx;
+  editSelected = [...routes[idx].selected];
+  document.getElementById('dialogTitle').textContent = '编辑线路标签配置';
+  document.getElementById('routeNameDisplay').textContent = routes[idx].name;
+  document.getElementById('routeNameDisplay').style.display = 'flex';
+  document.getElementById('routeNameSelect').style.display = 'none';
+  renderTagTable();
+  document.getElementById('overlay').classList.remove('hidden');
+}
+
+// ===== Add Dialog =====
+function openAddDialog() {
+  dialogMode = 'add';
+  currentRouteIdx = -1;
+  editSelected = [];
+  document.getElementById('dialogTitle').textContent = '新增线路标签配置';
+  document.getElementById('routeNameDisplay').style.display = 'none';
+  const select = document.getElementById('routeNameSelect');
+  select.style.display = '';
+  const existingNames = routes.map(r => r.name);
+  const available = allRouteNames.filter(n => !existingNames.includes(n));
+  select.innerHTML = '<option value="">请选择线路</option>' +
+    available.map(n => `<option value="${n}">${n}</option>`).join('');
+  select.value = '';
+  renderTagTable();
+  document.getElementById('overlay').classList.remove('hidden');
+}
+
+function closeDialog() {
+  document.getElementById('overlay').classList.add('hidden');
+}
+
+function saveDialog() {
+  if (dialogMode === 'add') {
+    const select = document.getElementById('routeNameSelect');
+    const name = select.value;
+    if (!name) { alert('请选择线路'); return; }
+    routes.push({ name, selected: [...editSelected] });
+  } else {
+    routes[currentRouteIdx].selected = [...editSelected];
+  }
+  renderMainTable();
+  closeDialog();
+}
+
+function renderTagTable() {
+  const cnt = editSelected.length;
+  const hint = document.getElementById('selectedHint');
+  hint.textContent = `（已选 ${cnt}/${MAX_TAGS}）`;
+  hint.className = 'section-hint ' + (cnt >= MAX_TAGS ? 'warn' : 'normal');
+
+  const checkedTags = allTags.filter(t => editSelected.includes(t.name))
+    .sort((a, b) => editSelected.indexOf(a.name) - editSelected.indexOf(b.name));
+  const uncheckedTags = allTags.filter(t => !editSelected.includes(t.name));
+  const sorted = [...checkedTags, ...uncheckedTags];
+
+  const tbody = document.getElementById('tagTableBody');
+  tbody.innerHTML = sorted.map(tag => {
+    const isOn = editSelected.includes(tag.name);
+    const order = isOn ? editSelected.indexOf(tag.name) + 1 : 0;
+    const atMax = cnt >= MAX_TAGS;
+    const cbDisabled = !isOn && atMax;
+    const cbClass = isOn ? 'cb on' : ('cb off' + (cbDisabled ? ' disabled' : ''));
+    const cbContent = isOn ? '✓' : '';
+    const sortHtml = isOn
+      ? `<div class="sort-cell"><span class="drag-handle" title="拖拽排序">≡</span><div class="order-box">${order}</div></div>`
+      : `<span class="sort-dash">—</span>`;
+    return `<tr data-tag="${tag.name}" draggable="${isOn}" ${isOn ? 'class="draggable"' : ''}>
+      <td><div class="${cbClass}" onclick="toggleTag('${tag.name}',${cbDisabled})">${cbContent}</div></td>
+      <td><span class="inner-tag" style="border:1px solid ${tag.color};color:${tag.color}">${tag.name}</span></td>
+      <td>${sortHtml}</td>
+    </tr>`;
+  }).join('');
+
+  initDrag();
+}
+
+function toggleTag(name, disabled) {
+  if (disabled) return;
+  const idx = editSelected.indexOf(name);
+  if (idx >= 0) {
+    editSelected.splice(idx, 1);
+  } else {
+    if (editSelected.length >= MAX_TAGS) return;
+    editSelected.push(name);
+  }
+  renderTagTable();
+}
+
+// ===== Drag & Drop Sorting =====
+let dragTag = null;
+
+function initDrag() {
+  const rows = document.querySelectorAll('#tagTableBody tr.draggable');
+  rows.forEach(row => {
+    row.addEventListener('dragstart', e => {
+      dragTag = row.dataset.tag;
+      row.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    row.addEventListener('dragend', () => {
+      row.classList.remove('dragging');
+      document.querySelectorAll('.drag-over').forEach(r => r.classList.remove('drag-over'));
+      dragTag = null;
+    });
+    row.addEventListener('dragover', e => {
+      e.preventDefault();
+      const target = row.dataset.tag;
+      if (target === dragTag || !editSelected.includes(target)) return;
+      row.classList.add('drag-over');
+    });
+    row.addEventListener('dragleave', () => row.classList.remove('drag-over'));
+    row.addEventListener('drop', e => {
+      e.preventDefault();
+      row.classList.remove('drag-over');
+      const target = row.dataset.tag;
+      if (!dragTag || dragTag === target || !editSelected.includes(target)) return;
+      const fromIdx = editSelected.indexOf(dragTag);
+      const toIdx = editSelected.indexOf(target);
+      editSelected.splice(fromIdx, 1);
+      editSelected.splice(toIdx, 0, dragTag);
+      renderTagTable();
+    });
+  });
+}
+
+// ===== Click overlay to close =====
+document.getElementById('overlay').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeDialog();
+});
+
+// Init
+renderMainTable();
+</script>
+</body>
+</html>
